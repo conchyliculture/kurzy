@@ -141,14 +141,14 @@ class Kurzy < Sinatra::Base
     res
   end
 
-  def get_list(max: nil)
+  def get_list
     unless logged_in?
       # Just do nothing
       return { success: true, list: [] }
     end
 
     res = {}
-    res[:list] = KurzyDB.list(max: max)
+    res[:list] = KurzyDB.list
     res[:success] = true
     res
   end
