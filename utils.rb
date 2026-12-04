@@ -1,17 +1,19 @@
+require 'securerandom'
 require 'uri'
 
 class KurzyError < StandardError
 end
 
 module KurzyUtils
+  SHORT_CHARS = [*'a'..'h', 'j', 'k', *'m'..'z', *'0'..'9', '-', '_'].freeze
   ALLOWED_SCHEMES = %w[http https].freeze
 
   # Raised for URLs we refuse; its message is safe to show to users.
   class UnsupportedURL < KurzyError
   end
 
-  def self.gen_hash(length = 6)
-    [*'a'..'h', 'j', 'k', *'m'..'z', *'0'..'9', '-', '_'].sample(length).join
+  def self.gen_hash(length = 8)
+    Array.new(length) { SHORT_CHARS[SecureRandom.random_number(SHORT_CHARS.size)] }.join
   end
 
   def self.remove_bad_urlchar(str)

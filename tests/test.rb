@@ -45,9 +45,11 @@ class TestGeneric < TestKurzy
   end
 
   def test_gen_hash
-    chars = [*'a'..'h', 'j', 'k', *'m'..'z', *'A'..'H', *'J'..'N', *'P'..'Z', *'0'..'9', '_', '-'].join
-    chars_r = "[#{chars}]"
-    assert { KurzyUtils.gen_hash(10) =~ /^#{chars_r}{10}$/ }
+    chars = KurzyUtils::SHORT_CHARS.join
+    assert_match(/\A[#{Regexp.escape(chars)}]{10}\z/, KurzyUtils.gen_hash(10))
+    assert_equal 8, KurzyUtils.gen_hash.length
+    # Characters may repeat now (sampling with replacement)
+    assert(100.times.any? { KurzyUtils.gen_hash(30).chars.uniq.size < 30 })
   end
 
   def test_url_filter
@@ -122,7 +124,7 @@ class TestClassPubAdd < TestKurzy
     response = JSON.parse(browser.last_response.body)
     assert response['success']
     assert_equal response['url'], url
-    assert_match(/^.{6}$/, response['short'])
+    assert_match(/\A.{8}\z/, response['short'])
   end
 
   def test_add_bad_url
