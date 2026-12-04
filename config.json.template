@@ -3,5 +3,6 @@
     "admin_password": "",
     "bind": "0.0.0.0",
     "port": 4567,
-    "private_inserts": true
+    "private_inserts": true,
+    "secure_cookie": true
 }

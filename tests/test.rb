@@ -187,12 +187,15 @@ class TestClassPubAdd < TestKurzy
     assert_equal b.last_response.status, 400
     assert_equal JSON.parse(b.last_response.body), { 'msg' => 'You are not allowed to perform this action', 'success' => false }
 
+    b.post '/l/login', { 'password' => 'terriblepassword' }
+    assert b.last_response.ok?
+
     # GET must not delete anything any more
-    b.get "/d/#{rand6}", {}, 'rack.session' => { 'logged' => true }
+    b.get "/d/#{rand6}"
     b.get "/#{rand6}"
     assert b.last_response.redirect?
 
-    b.post "/d/#{rand6}", {}, 'rack.session' => { 'logged' => true }
+    b.post "/d/#{rand6}"
     assert b.last_response.ok?
     assert JSON.parse(b.last_response.body)['success']
     assert_equal JSON.parse(b.last_response.body)['short'], rand6
@@ -255,10 +258,16 @@ class TestClassPubAdd < TestKurzy
     assert_equal 'Bad password.', JSON.parse(browser.last_response.body)['msg']
   end
 
-  def test_logout_requires_post
+  def test_logout_requires_post_and_revokes_session
     browser = getbrowser
     browser.post '/l/login', { 'password' => 'terriblepassword' }
     assert browser.last_response.ok?
+
+    old_cookie = "rack.session=#{Rack::Utils.escape(browser.cookie_jar['rack.session'])}"
+    # Sanity check: replaying the cookie works while the session is live
+    live = getbrowser
+    live.get '/l/list', {}, 'HTTP_COOKIE' => old_cookie
+    assert live.last_response.ok?
 
     browser.get '/l/logout'
     browser.get '/l/list'
@@ -268,6 +277,28 @@ class TestClassPubAdd < TestKurzy
     assert browser.last_response.ok?
     browser.get '/l/list'
     assert browser.last_response.bad_request?
+
+    # Replaying the pre-logout cookie must not restore the admin session
+    replay = getbrowser
+    replay.get '/l/list', {}, 'HTTP_COOKIE' => old_cookie
+    assert replay.last_response.bad_request?
+  end
+
+  def test_forged_session_is_not_logged_in
+    browser = getbrowser
+    browser.get '/l/list', {}, 'rack.session' => { 'logged' => true, 'admin_token' => 'forged' }
+    assert browser.last_response.bad_request?
+  end
+
+  def test_login_renews_session
+    browser = getbrowser
+    browser.get '/'
+    before = browser.cookie_jar['rack.session']
+    browser.post '/l/login', { 'password' => 'terriblepassword' }
+    assert browser.last_response.ok?
+    after = browser.cookie_jar['rack.session']
+    refute_nil after
+    refute_equal before, after
   end
 
   def test_list_logged
@@ -285,7 +316,7 @@ class TestClassPubAdd < TestKurzy
       assert_equal response['url'], url
       assert_equal response['short'], rands[i]
     end
-    browser.get '/l/list', {}, 'rack.session' => { logged: true }
+    browser.get '/l/list'
     assert browser.last_response.ok?
     response = JSON.parse(browser.last_response.body)['list']
     KurzyDB.truncate

@@ -26,21 +26,30 @@ class Kurzy < Sinatra::Base
     set :port, config['port'] || 4567
     set :server, config['server'] || :puma
 
+    session_ttl = config['cookie_expire_after'] || (2 * 60)
     enable :sessions
-    set :sessions, expire_after: config['cookie_expire_after'] || 2 * 60
-    set :sessions, domain: config['domain']
-    set :sessions, same_site: :strict
+    set :sessions, expire_after: session_ttl,
+                   domain: config['domain'],
+                   same_site: :strict,
+                   httponly: true,
+                   secure: config.fetch('secure_cookie', production?)
     set :session_secret, SecureRandom.hex(64)
-    set :session_store, Rack::Session::Pool
 
     KurzyAuth.check_password_present!(config['admin_password'])
     set :adminpwd, Digest::SHA512.hexdigest(config['admin_password'])
     set :private_inserts, config['private_inserts'] || false
 
+    set :admin_sessions, KurzyAuth::AdminSessions.new(ttl: session_ttl)
     set :login_throttle, KurzyAuth::LoginThrottle.new(
       max_attempts: config['login_max_attempts'] || 5,
       window: config['login_window'] || (15 * 60)
     )
+  end
+
+  helpers do
+    def logged_in?
+      settings.admin_sessions.valid?(session[:admin_token])
+    end
   end
 
   def truncate
@@ -85,8 +94,8 @@ class Kurzy < Sinatra::Base
   end
 
   def delete(short:)
-    unless session[:logged]
-      return nay('You are not allowed to perform this action (delete)').to_json
+    unless logged_in?
+      return nay('You are not allowed to perform this action (delete)')
     end
 
     begin
@@ -111,7 +120,7 @@ class Kurzy < Sinatra::Base
   end
 
   def get_list(max: nil)
-    unless session[:logged]
+    unless logged_in?
       # Just do nothing
       return { success: true, list: [] }
     end
@@ -123,7 +132,7 @@ class Kurzy < Sinatra::Base
   end
 
   post '/a/add' do
-    if (not session[:logged]) and settings.private_inserts
+    if !logged_in? && settings.private_inserts
       return nay('You are not allowed to perform this action (add)').to_json
     end
 
@@ -137,7 +146,7 @@ class Kurzy < Sinatra::Base
   end
 
   get '/l/list' do
-    if not session[:logged] and not settings.private_inserts
+    if !logged_in? && !settings.private_inserts
       return nay('You are not allowed to perform this action (list)').to_json
     end
 
@@ -147,7 +156,7 @@ class Kurzy < Sinatra::Base
   end
 
   post '/d/*' do |shortened_url|
-    unless session[:logged]
+    unless logged_in?
       return nay('You are not allowed to perform this action').to_json
     end
 
@@ -169,29 +178,31 @@ class Kurzy < Sinatra::Base
     pwd = params[:password].to_s
     if !pwd.empty? && Rack::Utils.secure_compare(Digest::SHA512.hexdigest(pwd), settings.adminpwd)
       settings.login_throttle.reset(client)
-      session[:logged] = true
+      settings.admin_sessions.revoke(session[:admin_token])
+      # New session id on privilege change, to prevent session fixation.
+      request.session_options[:renew] = true
+      session.clear
+      session[:admin_token] = settings.admin_sessions.create
       yay('Successfully logged in').to_json
     else
       settings.login_throttle.record_failure(client)
-      session[:logged] = false
       nay('Bad password.').to_json
     end
   end
 
   post '/l/logout' do
     content_type 'application/json'
-    if session['logged']
-      session['logged'] = false
-      return yay('Successfully logged out').to_json
-    else
-      return nay('Not logged in').to_json
-    end
+    return nay('Not logged in').to_json unless logged_in?
+
+    settings.admin_sessions.revoke(session[:admin_token])
+    session.clear
+    yay('Successfully logged out').to_json
   end
 
   get '/*' do |shortened_url|
     format = params[:format]
     if shortened_url == ''
-      @logged = session[:logged]
+      @logged = logged_in?
       @private_inserts = settings.private_inserts
       return slim :main
     end

@@ -1,5 +1,6 @@
 {
     "domain": "example.org",
     "admin_password": "a-test-only-password-not-used",
-    "private_inserts": true
+    "private_inserts": true,
+    "secure_cookie": false
 }

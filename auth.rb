@@ -1,3 +1,5 @@
+require 'securerandom'
+
 # Authentication helpers.
 module KurzyAuth
   class MissingPasswordError < StandardError
@@ -48,6 +50,48 @@ module KurzyAuth
         stamps.reject! { |t| now - t > @window }
         stamps.empty?
       end
+    end
+  end
+
+  # Server-side registry of logged-in admin tokens, so logout really revokes
+  # access even if an old session cookie is replayed. Expiry is sliding.
+  class AdminSessions
+    def initialize(ttl:)
+      @ttl = ttl
+      @tokens = {}
+      @mutex = Mutex.new
+    end
+
+    def create
+      token = SecureRandom.hex(32)
+      @mutex.synchronize do
+        prune
+        @tokens[token] = KurzyAuth.monotonic_now + @ttl
+      end
+      token
+    end
+
+    def valid?(token)
+      return false unless token.is_a?(String)
+
+      @mutex.synchronize do
+        prune
+        return false unless @tokens.key?(token)
+
+        @tokens[token] = KurzyAuth.monotonic_now + @ttl
+        true
+      end
+    end
+
+    def revoke(token)
+      @mutex.synchronize { @tokens.delete(token) }
+    end
+
+    private
+
+    def prune
+      now = KurzyAuth.monotonic_now
+      @tokens.delete_if { |_, expires_at| expires_at <= now }
     end
   end
 end

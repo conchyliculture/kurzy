@@ -22,6 +22,8 @@ Then edit `config.json` to your needs. It's important you change `domain` (for c
 
 The `private_inserts` key changes whether you want the public to be able to add short links, or if only the admin can.
 
+Keep `secure_cookie` set to `true` when served over HTTPS (set it to `false` only for local plain-HTTP testing).
+
 Failed logins are throttled per IP (5 per 15 minutes by default, see `login_max_attempts` / `login_window` in seconds).
 
 
