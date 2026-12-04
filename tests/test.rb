@@ -20,6 +20,9 @@ class KurzyPrivateInserts < Kurzy
 end
 
 class TestKurzy < Test::Unit::TestCase
+  def teardown
+    Kurzy.settings.login_throttle.reset
+  end
 end
 
 class TestGeneric < TestKurzy
@@ -234,6 +237,24 @@ class TestClassPubAdd < TestKurzy
     assert_false resp['success']
   end
 
+  def test_login_throttle
+    browser = getbrowser
+    5.times do
+      browser.post '/l/login', { 'password' => 'wrong' }
+      assert browser.last_response.bad_request?
+    end
+    browser.post '/l/login', { 'password' => 'terriblepassword' }
+    assert_equal 429, browser.last_response.status
+    assert_false JSON.parse(browser.last_response.body)['success']
+  end
+
+  def test_login_without_password
+    browser = getbrowser
+    browser.post '/l/login'
+    assert browser.last_response.bad_request?
+    assert_equal 'Bad password.', JSON.parse(browser.last_response.body)['msg']
+  end
+
   def test_logout_requires_post
     browser = getbrowser
     browser.post '/l/login', { 'password' => 'terriblepassword' }
@@ -273,7 +294,7 @@ class TestClassPubAdd < TestKurzy
   end
 end
 
-class TestClassePrivAdd < Test::Unit::TestCase
+class TestClassePrivAdd < TestKurzy
   def test_add_no_login
     browser = Rack::Test::Session.new(Rack::MockSession.new(KurzyPrivateInserts))
     url = 'https://twitter.com'

@@ -36,14 +36,19 @@ class Kurzy < Sinatra::Base
     KurzyAuth.check_password_present!(config['admin_password'])
     set :adminpwd, Digest::SHA512.hexdigest(config['admin_password'])
     set :private_inserts, config['private_inserts'] || false
+
+    set :login_throttle, KurzyAuth::LoginThrottle.new(
+      max_attempts: config['login_max_attempts'] || 5,
+      window: config['login_window'] || (15 * 60)
+    )
   end
 
   def truncate
     KurzyDB.truncate
   end
 
-  def nay(msg)
-    status 400
+  def nay(msg, code = 400)
+    status code
     { msg: msg, success: false }
   end
 
@@ -155,17 +160,21 @@ class Kurzy < Sinatra::Base
   end
 
   post '/l/login' do
-    pwd = params[:password]
-    if pwd
-      if Rack::Utils.secure_compare(Digest::SHA512.hexdigest(pwd), settings.adminpwd)
-        session[:logged] = true
-        content_type 'application/json'
-        return yay('Successfully logged in').to_json
-      else
-        session[:logged] = false
-        content_type 'application/json'
-        return nay('Bad password.').to_json
-      end
+    content_type 'application/json'
+    client = request.ip
+    if settings.login_throttle.blocked?(client)
+      return nay('Too many failed login attempts, try again later.', 429).to_json
+    end
+
+    pwd = params[:password].to_s
+    if !pwd.empty? && Rack::Utils.secure_compare(Digest::SHA512.hexdigest(pwd), settings.adminpwd)
+      settings.login_throttle.reset(client)
+      session[:logged] = true
+      yay('Successfully logged in').to_json
+    else
+      settings.login_throttle.record_failure(client)
+      session[:logged] = false
+      nay('Bad password.').to_json
     end
   end
 
