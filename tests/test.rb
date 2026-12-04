@@ -1,5 +1,6 @@
 #!/usr/bin/ruby
 require 'json'
+require 'tmpdir'
 require 'test/unit'
 require 'rack/test'
 
@@ -104,6 +105,21 @@ class TestGeneric < TestKurzy
       assert_equal 'DENY', browser.last_response['X-Frame-Options']
       assert_equal '0', browser.last_response['X-XSS-Protection']
     end
+  end
+
+  def private_inserts_for(config)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'config.json')
+      File.write(path, JSON.generate(config))
+      env = { 'RACK_ENV' => 'unittest', 'CONFIG_FILE' => path }
+      code = "require '#{File.expand_path('../kurzy', __dir__)}'; print Kurzy.settings.private_inserts"
+      IO.popen(env, [RbConfig.ruby, '-e', code], err: File::NULL, &:read)
+    end
+  end
+
+  def test_private_inserts_defaults_to_true
+    assert_equal 'true', private_inserts_for('admin_password' => 'x')
+    assert_equal 'false', private_inserts_for('admin_password' => 'x', 'private_inserts' => false)
   end
 
   def test_config_file_env

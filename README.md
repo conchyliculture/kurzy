@@ -20,7 +20,7 @@ cp config.json.template config.json
 
 Then edit `config.json` to your needs. It's important you change `domain` (for cookies management) and `admin_password` (the app refuses to start if it is empty). Use `CONFIG_FILE=/path/to/config.json` to load the config from elsewhere.
 
-The `private_inserts` key changes whether you want the public to be able to add short links, or if only the admin can.
+By default only the logged-in admin can add short links. Set `private_inserts` to `false` to let anyone add them.
 
 Keep `secure_cookie` set to `true` when served over HTTPS (set it to `false` only for local plain-HTTP testing).
 

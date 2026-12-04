@@ -37,7 +37,7 @@ class Kurzy < Sinatra::Base
 
     KurzyAuth.check_password_present!(config['admin_password'])
     set :adminpwd, Digest::SHA512.hexdigest(config['admin_password'])
-    set :private_inserts, config['private_inserts'] || false
+    set :private_inserts, config.fetch('private_inserts', true)
 
     set :admin_sessions, KurzyAuth::AdminSessions.new(ttl: session_ttl)
     set :login_throttle, KurzyAuth::LoginThrottle.new(
