@@ -102,7 +102,7 @@ class TestClassPubAdd < TestKurzy
     browser.get "/#{rand6}"
     assert browser.last_response.redirect?
     assert_equal browser.last_response.body, ''
-    assert_equal browser.last_response.header['Location'], url
+    assert_equal browser.last_response['Location'], url
   end
 
   def test_add_twice_json
@@ -159,7 +159,7 @@ class TestClassPubAdd < TestKurzy
     b.get "/#{rand6}"
     assert b.last_response.redirect?
     assert_equal b.last_response.body, ''
-    assert_equal b.last_response.header['Location'], url
+    assert_equal b.last_response['Location'], url
 
     b.get "/d/#{rand6}"
     assert_equal b.last_response.status, 400
