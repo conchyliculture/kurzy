@@ -65,7 +65,8 @@ module KurzyDB
   end
 
   def self.list
-    rows = KURL.all
+    # Newest first; id breaks ties between links added in the same second.
+    rows = KURL.order(Sequel.desc(:timestamp), Sequel.desc(:id)).all
     rows.map(&:to_hash)
   end
 

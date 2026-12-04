@@ -122,6 +122,16 @@ class TestGeneric < TestKurzy
     assert_equal 'false', private_inserts_for('admin_password' => 'x', 'private_inserts' => false)
   end
 
+  def test_list_newest_first
+    KurzyDB.truncate
+    KurzyDB::KURL.insert(short: 'old', url: 'https://example.com/1', timestamp: Sequel.lit("datetime('now', '-1 hour')"))
+    KurzyDB::KURL.insert(short: 'new', url: 'https://example.com/2')
+    KurzyDB::KURL.insert(short: 'oldest', url: 'https://example.com/3', timestamp: Sequel.lit("datetime('now', '-2 hours')"))
+    assert_equal %w[new old oldest], KurzyDB.list.map { |r| r[:short] }
+  ensure
+    KurzyDB.truncate
+  end
+
   def test_config_file_env
     # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
     assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')
@@ -366,7 +376,7 @@ class TestClassPubAdd < TestKurzy
     response = JSON.parse(browser.last_response.body)['list']
     KurzyDB.truncate
     assert_equal response.size, 3
-    assert_equal response.map { |i| i['short'] }, rands
+    assert_equal rands.reverse, response.map { |i| i['short'] }
   end
 end
 
