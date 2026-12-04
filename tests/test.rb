@@ -1,5 +1,7 @@
 #!/usr/bin/ruby
 require 'json'
+require 'logger'
+require 'stringio'
 require 'tmpdir'
 require 'test/unit'
 require 'rack/test'
@@ -129,6 +131,20 @@ class TestGeneric < TestKurzy
     KurzyDB::KURL.insert(short: 'oldest', url: 'https://example.com/3', timestamp: Sequel.lit("datetime('now', '-2 hours')"))
     assert_equal %w[new old oldest], KurzyDB.list.map { |r| r[:short] }
   ensure
+    KurzyDB.truncate
+  end
+
+  def test_counter_incremented_in_sql
+    KurzyDB.add(url: 'https://example.com/c', short: 'count1')
+    log = StringIO.new
+    logger = Logger.new(log)
+    KurzyDB::DB.loggers << logger
+    3.times { assert_equal 'https://example.com/c', KurzyDB.get_url(short: 'count1') }
+    # The database does the +1, so concurrent visits cannot overwrite each other
+    assert_match(/SET [`"]counter[`"] = \([`"]counter[`"] \+ 1\)/, log.string)
+    assert_equal 3, KurzyDB::KURL.where(short: 'count1').get(:counter)
+  ensure
+    KurzyDB::DB.loggers.delete(logger)
     KurzyDB.truncate
   end
 

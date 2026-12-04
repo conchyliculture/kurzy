@@ -70,11 +70,12 @@ module KurzyDB
 
   def self.get_url(short:)
     res = KURL.where(short: short).first
-    if res
-      KURL.where(id: res[:id]).update(counter: res[:counter] + 1)
-      return res[:url]
-    end
-    nil
+    return nil unless res
+
+    # Increment in SQL: writing back a value read earlier would lose counts
+    # when two visits happen at the same time.
+    KURL.where(id: res[:id]).update(counter: Sequel[:counter] + 1)
+    res[:url]
   end
 
   def self.list
