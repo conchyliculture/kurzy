@@ -149,6 +149,17 @@ class TestClassPubAdd < TestKurzy
                  JSON.parse(browser.last_response.body))
   end
 
+  def test_add_does_not_leak_internal_errors
+    original = KurzyUtils.method(:url_filter)
+    KurzyUtils.define_singleton_method(:url_filter) { |_url| raise 'internal detail /srv/secret' }
+    browser = getbrowser
+    browser.post '/a/add', { 'url' => 'https://example.com' }
+    assert_equal 400, browser.last_response.status
+    assert_equal({ 'msg' => 'Bad URI', 'success' => false }, JSON.parse(browser.last_response.body))
+  ensure
+    KurzyUtils.define_singleton_method(:url_filter, original)
+  end
+
   def test_delete
     b = getbrowser
     url = 'https://twitter.com'

@@ -69,10 +69,9 @@ class Kurzy < Sinatra::Base
       url = KurzyUtils.url_filter(url)
     rescue KurzyUtils::UnsupportedURL => e
       return nay(e.message)
-    rescue URI::InvalidURIError
-      return nay('Bad URI')
     rescue StandardError => e
-      return nay(e.message)
+      logger.info("Rejected URL: #{e.class}: #{e.message}")
+      return nay('Bad URI')
     end
 
     begin
