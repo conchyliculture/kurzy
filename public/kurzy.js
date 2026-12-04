@@ -69,10 +69,12 @@ const SORTERS = {
     timestamp: (a, b) => textCompare(a.timestamp, b.timestamp),
     short: (a, b) => textCompare(a.short, b.short),
     url: (a, b) => textCompare(a.url, b.url),
-    counter: (a, b) => Number(a.counter) - Number(b.counter)
+    counter: (a, b) => Number(a.counter) - Number(b.counter),
+    // Links never seen sort as the oldest.
+    last_seen: (a, b) => textCompare(a.last_seen || '', b.last_seen || '')
 };
 // Direction used the first time a column is clicked.
-const FIRST_DIR = {timestamp: 'desc', short: 'asc', url: 'asc', counter: 'desc'};
+const FIRST_DIR = {timestamp: 'desc', short: 'asc', url: 'asc', counter: 'desc', last_seen: 'desc'};
 
 function sortedList() {
     const compare = SORTERS[sortState.key];
@@ -103,7 +105,18 @@ function sortBy(key) {
     renderList();
 }
 
+// "never" if the link was never used, "before tracking" if it was used
+// before last_seen existed (count > 0 but no date).
+function lastSeenCell(elem) {
+    if (elem.last_seen) {
+        return el('td', {class: 'date', title: String(elem.last_seen)}, String(elem.last_seen).slice(0, 10));
+    }
+    const text = Number(elem.counter) > 0 ? 'before tracking' : 'never';
+    return el('td', {class: 'date muted'}, text);
+}
+
 function showList(list) {
+
     currentList = list;
     renderList();
 }
@@ -123,6 +136,7 @@ function renderList() {
             cell(safeLink(elem.url, elem.short), {class: 'url'}),
             cell(safeLink(elem.url, elem.url), {class: 'dest', title: String(elem.url)}),
             el('td', {}, elem.counter),
+            lastSeenCell(elem),
             cell(del)
         );
         tbody.append(row);

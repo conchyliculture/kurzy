@@ -8,23 +8,32 @@
    scroll horizontally instead of squashing the columns. */
 #list table {
     table-layout: fixed;
-    min-width: 40rem;
+    min-width: 50rem;
+}
+
+#list th,
+#list td {
+    padding-inline: 0.5rem;
 }
 
 th.col-date {
-    width: 7.5rem;
+    width: 6.5rem;
 }
 
 th.col-short {
-    width: 14rem;
+    width: 13rem;
 }
 
 th.col-count {
-    width: 7rem;
+    width: 6.5rem;
+}
+
+th.col-seen {
+    width: 9rem;
 }
 
 th.col-del {
-    width: 4rem;
+    width: 3.5rem;
 }
 
 /* Sortable headers: a faint double arrow when inactive, a solid one on the
@@ -51,8 +60,11 @@ th[aria-sort="descending"]::after {
 }
 
 td.date {
-
     white-space: nowrap;
+}
+
+td.muted {
+    color: var(--pico-muted-color);
 }
 
 td.url {
