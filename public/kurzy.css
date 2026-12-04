@@ -20,14 +20,38 @@ th.col-short {
 }
 
 th.col-count {
-    width: 6rem;
+    width: 7rem;
 }
 
 th.col-del {
     width: 4rem;
 }
 
+/* Sortable headers: a faint double arrow when inactive, a solid one on the
+   active column. Arrows are CSS escapes to keep this file ASCII. */
+th[data-sort] {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+th[data-sort]::after {
+    content: " \2195";
+    opacity: 0.35;
+}
+
+th[aria-sort="ascending"]::after {
+    content: " \25B2";
+    opacity: 1;
+}
+
+th[aria-sort="descending"]::after {
+    content: " \25BC";
+    opacity: 1;
+}
+
 td.date {
+
     white-space: nowrap;
 }
 

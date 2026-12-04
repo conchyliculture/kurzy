@@ -59,9 +59,60 @@ async function api(method, url, data) {
     return body;
 }
 
+// Client-side sorting of the admin list. The server sends newest first,
+// which is also the initial state here.
+let currentList = [];
+let sortState = {key: 'timestamp', dir: 'desc'};
+
+const textCompare = (a, b) => String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
+const SORTERS = {
+    timestamp: (a, b) => textCompare(a.timestamp, b.timestamp),
+    short: (a, b) => textCompare(a.short, b.short),
+    url: (a, b) => textCompare(a.url, b.url),
+    counter: (a, b) => Number(a.counter) - Number(b.counter)
+};
+// Direction used the first time a column is clicked.
+const FIRST_DIR = {timestamp: 'desc', short: 'asc', url: 'asc', counter: 'desc'};
+
+function sortedList() {
+    const compare = SORTERS[sortState.key];
+    const sign = sortState.dir === 'asc' ? 1 : -1;
+    // Array#sort is stable: ties keep the server's newest-first order.
+    return [...currentList].sort((a, b) => sign * compare(a, b));
+}
+
+function updateSortHeaders() {
+    for (const th of document.querySelectorAll('th[data-sort]')) {
+        if (th.dataset.sort === sortState.key) {
+            th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+        } else {
+            th.removeAttribute('aria-sort');
+        }
+    }
+}
+
+function sortBy(key) {
+    if (!SORTERS[key]) {
+        return;
+    }
+    if (sortState.key === key) {
+        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+        sortState = {key: key, dir: FIRST_DIR[key]};
+    }
+    renderList();
+}
+
 function showList(list) {
+    currentList = list;
+    renderList();
+}
+
+function renderList() {
+    const list = sortedList();
     const tbody = document.getElementById('list_body');
     tbody.replaceChildren();
+    updateSortHeaders();
     for (const elem of list) {
         const del = el('button', {type: 'button', class: 'outline secondary del', 'aria-label': `Delete ${elem.short}`}, '✕');
         del.addEventListener('click', () => deleteShort(elem.short));
@@ -168,6 +219,13 @@ document.addEventListener('DOMContentLoaded', () => {
     on('#loginform', 'submit', login);
     on('#logout', 'click', logout);
     on('[data-tab]', 'click', (e) => selectTab(e.currentTarget.dataset.tab));
+    on('th[data-sort]', 'click', (e) => sortBy(e.currentTarget.dataset.sort));
+    on('th[data-sort]', 'keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            sortBy(e.currentTarget.dataset.sort);
+        }
+    });
 
     on('[data-open]', 'click', (e) => {
         e.preventDefault();

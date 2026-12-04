@@ -51,10 +51,10 @@ html lang="en"
             table.striped
               thead
                 tr
-                  th.col-date scope="col" Date
-                  th.col-short scope="col" Short URL
-                  th.col-dest scope="col" Destination
-                  th.col-count scope="col" Count
+                  th.col-date scope="col" data-sort="timestamp" tabindex="0" aria-sort="descending" Date
+                  th.col-short scope="col" data-sort="short" tabindex="0" Short URL
+                  th.col-dest scope="col" data-sort="url" tabindex="0" Destination
+                  th.col-count scope="col" data-sort="counter" tabindex="0" Count
                   th.col-del scope="col"
               tbody#list_body
           p#list_status aria-live="polite"
