@@ -70,7 +70,7 @@ function showList(list) {
         row.append(
             el('td', {class: 'date', title: String(elem.timestamp)}, String(elem.timestamp).slice(0, 10)),
             cell(safeLink(elem.url, elem.short), {class: 'url'}),
-            cell(safeLink(elem.url, elem.url), {class: 'url'}),
+            cell(safeLink(elem.url, elem.url), {class: 'dest', title: String(elem.url)}),
             el('td', {}, elem.counter),
             cell(del)
         );

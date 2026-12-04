@@ -4,12 +4,42 @@
     margin-bottom: var(--pico-spacing);
 }
 
+/* Fixed layout so the column widths below are honoured; narrow screens
+   scroll horizontally instead of squashing the columns. */
+#list table {
+    table-layout: fixed;
+    min-width: 40rem;
+}
+
+th.col-date {
+    width: 7.5rem;
+}
+
+th.col-short {
+    width: 14rem;
+}
+
+th.col-count {
+    width: 6rem;
+}
+
+th.col-del {
+    width: 4rem;
+}
+
 td.date {
     white-space: nowrap;
 }
 
 td.url {
     overflow-wrap: anywhere;
+}
+
+/* One line per destination; the full URL is in the tooltip. */
+td.dest {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 button.del {
