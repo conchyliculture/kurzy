@@ -170,6 +170,14 @@ class Kurzy < Sinatra::Base
 
   post '/l/login' do
     content_type 'application/json'
+    # Rack silently drops a secure session cookie on non-HTTPS requests, which
+    # would make the login "succeed" without the browser ever being logged in.
+    if settings.sessions[:secure] && !request.ssl?
+      logger.warn('Login refused: secure_cookie is on but the request is not HTTPS ' \
+                  '(serve over HTTPS, have the proxy send X-Forwarded-Proto, or set secure_cookie to false)')
+      return nay('Login requires HTTPS on this server (see secure_cookie in the config).').to_json
+    end
+
     client = request.ip
     if settings.login_throttle.blocked?(client)
       return nay('Too many failed login attempts, try again later.', 429).to_json

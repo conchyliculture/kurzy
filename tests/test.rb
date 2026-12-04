@@ -335,3 +335,24 @@ class TestClassePrivAdd < TestKurzy
     KurzyDB.truncate
   end
 end
+
+class KurzySecureCookie < KurzyPublicInserts
+  set :sessions, secure: true
+end
+
+class TestSecureCookie < TestKurzy
+  def test_login_refused_over_plain_http
+    browser = Rack::Test::Session.new(KurzySecureCookie)
+    browser.post '/l/login', { 'password' => 'terriblepassword' }
+    assert browser.last_response.bad_request?
+    assert_match(/requires HTTPS/, JSON.parse(browser.last_response.body)['msg'])
+    assert_nil browser.last_response['Set-Cookie']
+  end
+
+  def test_login_over_proxied_https
+    browser = Rack::Test::Session.new(KurzySecureCookie)
+    browser.post '/l/login', { 'password' => 'terriblepassword' }, 'HTTP_X_FORWARDED_PROTO' => 'https'
+    assert browser.last_response.ok?
+    assert_match(/rack\.session=.*secure/i, browser.last_response['Set-Cookie'])
+  end
+end
