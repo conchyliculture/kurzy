@@ -4,6 +4,7 @@ require 'test/unit'
 require 'rack/test'
 
 ENV['RACK_ENV'] = 'unittest'
+ENV['CONFIG_FILE'] = File.join(__dir__, 'config.test.json')
 require_relative '../kurzy'
 
 class KurzyPublicInserts < Kurzy
@@ -23,7 +24,6 @@ end
 
 class TestGeneric < TestKurzy
   # Tests that are the same for whether the insertion is public or not
-  require_relative '../kurzy'
 
   def test_index
     browser = Rack::Test::Session.new(Rack::MockSession.new(Kurzy))
@@ -64,6 +64,12 @@ class TestGeneric < TestKurzy
 
     short = "<script>alert('LOL')"
     assert { KurzyUtils.short_filter(short) == 'scriptalert(lol)' }
+  end
+
+  def test_config_file_env
+    # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
+    assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')
+    assert_equal 'example.org', Kurzy.settings.sessions[:domain]
   end
 end
 

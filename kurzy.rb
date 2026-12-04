@@ -19,11 +19,8 @@ end
 class Kurzy < Sinatra::Base
   configure do
     local_dir = __dir__
-    if @config_file
-      config = load_config(ENV['CONFIG_FILE'])
-    else
-      config = load_config(File.join(local_dir, 'config.json'))
-    end
+    config = load_config(ENV['CONFIG_FILE'] || File.join(local_dir, 'config.json'))
+
     set :bind, config['bind'] || '0.0.0.0'
     set :port, config['port'] || 4567
     set :server, config['server'] || :puma

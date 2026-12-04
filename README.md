@@ -18,7 +18,7 @@ cd kurzy
 cp config.json.template config.json
 ```
 
-Then edit `config.json` to your needs. It's important you change `domain` (for cookies management) and `admin_password` (for obvious reasons).
+Then edit `config.json` to your needs. It's important you change `domain` (for cookies management) and `admin_password` (for obvious reasons). Use `CONFIG_FILE=/path/to/config.json` to load the config from elsewhere.
 
 The `private_inserts` key changes whether you want the public to be able to add short links, or if only the admin can.
 
@@ -105,4 +105,4 @@ Lol.
 
 Some!
 
-Just run `ruby test/tests.rb` after you've installed `ruby-rack-test`
+Just run `ruby tests/test.rb` after you've installed `ruby-rack-test`
