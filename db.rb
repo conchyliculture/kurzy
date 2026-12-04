@@ -18,6 +18,9 @@ module KurzyDB
       String  :url, unique: false, empty: false
       Integer :counter, default: 0
       DateTime	:timestamp, default: Sequel::CURRENT_TIMESTAMP
+      # Last redirect through this link (UTC); NULL until first visited.
+      # Existing databases need: ALTER TABLE kurzy ADD COLUMN last_seen timestamp;
+      DateTime :last_seen
     end
   end
 
@@ -74,7 +77,7 @@ module KurzyDB
 
     # Increment in SQL: writing back a value read earlier would lose counts
     # when two visits happen at the same time.
-    KURL.where(id: res[:id]).update(counter: Sequel[:counter] + 1)
+    KURL.where(id: res[:id]).update(counter: Sequel[:counter] + 1, last_seen: Sequel::CURRENT_TIMESTAMP)
     res[:url]
   end
 

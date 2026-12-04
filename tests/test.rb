@@ -148,6 +148,18 @@ class TestGeneric < TestKurzy
     KurzyDB.truncate
   end
 
+  def test_visit_records_last_seen
+    KurzyDB.add(url: 'https://example.com/seen', short: 'seen1')
+    assert_nil KurzyDB::KURL.where(short: 'seen1').get(:last_seen)
+    KurzyDB.get_url(short: 'seen1')
+    last_seen = KurzyDB::KURL.where(short: 'seen1').get(:last_seen)
+    refute_nil last_seen
+    assert_in_delta Time.now.to_f, last_seen.to_time.to_f, 60
+    assert(KurzyDB.list.any? { |row| row[:short] == 'seen1' && row.key?(:last_seen) })
+  ensure
+    KurzyDB.truncate
+  end
+
   def test_config_file_env
     # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
     assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')
