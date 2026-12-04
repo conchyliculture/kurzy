@@ -27,22 +27,35 @@ module KurzyDB
   class KURL < Sequel::Model(:kurzy)
   end
 
-  def self.add(url:, short: '')
-    return unless url
+  # How many random short urls to try before giving up on generating one.
+  GENERATE_ATTEMPTS = 5
 
-    s = short || ''
+  # Stores url under short and returns the short url. With no short given,
+  # a random one is generated (retrying if it is already taken).
+  def self.add(url:, short: nil)
+    raise KurzyDB::Error, 'I need an url' if url.to_s.empty?
+    return add_generated(url) if short.nil?
+    raise KurzyDB::Error, 'The short url cannot be empty' if short.empty?
 
     begin
-      KURL.insert(url: url, short: s)
+      KURL.insert(url: url, short: short)
     rescue Sequel::UniqueConstraintViolation
-      if s == short
-        raise KurzyDB::Error, "The short url #{short} already exists"
-      else
-        s = KurzyUtils.gen_hash
-        KurzyDB.insert(url: url, short: s)
+      raise KurzyDB::Error, "The short url #{short} already exists"
+    end
+    short
+  end
+
+  def self.add_generated(url)
+    GENERATE_ATTEMPTS.times do
+      short = KurzyUtils.gen_hash
+      begin
+        KURL.insert(url: url, short: short)
+        return short
+      rescue Sequel::UniqueConstraintViolation
+        next
       end
     end
-    s
+    raise KurzyDB::Error, 'Could not generate a free short url, please try again'
   end
 
   def self.delete(short:)

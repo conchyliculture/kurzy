@@ -218,6 +218,59 @@ class TestClassPubAdd < TestKurzy
     KurzyUtils.define_singleton_method(:url_filter, original)
   end
 
+  def test_add_too_long_short
+    browser = getbrowser
+    before = KurzyDB.list.size
+    browser.post '/a/add', { 'url' => 'https://example.com', 'shorturl' => 'a' * 21 }
+    assert_equal 400, browser.last_response.status
+    assert_equal 'The short url is too long (20 characters max)', JSON.parse(browser.last_response.body)['msg']
+    assert_equal before, KurzyDB.list.size, 'nothing must be stored'
+  end
+
+  def test_add_short_without_allowed_chars
+    browser = getbrowser
+    before = KurzyDB.list.size
+    browser.post '/a/add', { 'url' => 'https://example.com', 'shorturl' => '<>' }
+    assert_equal 400, browser.last_response.status
+    assert_equal 'The short url contains no allowed characters', JSON.parse(browser.last_response.body)['msg']
+    assert_equal before, KurzyDB.list.size, 'nothing must be stored'
+  end
+
+  # Makes KurzyUtils.gen_hash return the given values in order (the last one
+  # repeats), restoring the real method afterwards.
+  def with_generated_shorts(*values)
+    original = KurzyUtils.method(:gen_hash)
+    queue = values.dup
+    KurzyUtils.define_singleton_method(:gen_hash) { |*| queue.size > 1 ? queue.shift : queue.first }
+    yield
+  ensure
+    KurzyUtils.define_singleton_method(:gen_hash, original)
+  end
+
+  def test_generated_short_retries_on_collision
+    KurzyDB.add(url: 'https://example.com/taken', short: 'taken1')
+    browser = getbrowser
+    with_generated_shorts('taken1', 'free01') do
+      browser.post '/a/add', { 'url' => 'https://example.com/new' }
+    end
+    assert browser.last_response.ok?
+    assert_equal 'free01', JSON.parse(browser.last_response.body)['short']
+  ensure
+    KurzyDB.truncate
+  end
+
+  def test_generated_short_gives_up_cleanly
+    KurzyDB.add(url: 'https://example.com/taken', short: 'taken1')
+    browser = getbrowser
+    with_generated_shorts('taken1') do
+      browser.post '/a/add', { 'url' => 'https://example.com/new' }
+    end
+    assert_equal 400, browser.last_response.status
+    assert_equal 'Could not generate a free short url, please try again', JSON.parse(browser.last_response.body)['msg']
+  ensure
+    KurzyDB.truncate
+  end
+
   def test_delete
     b = getbrowser
     url = 'https://twitter.com'

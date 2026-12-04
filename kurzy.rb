@@ -94,9 +94,12 @@ class Kurzy < Sinatra::Base
     end
 
     if short.to_s == ''
-      short = KurzyUtils.gen_hash
+      short = nil # KurzyDB generates one
     else
+      return nay('The short url is too long (20 characters max)') if short.length > 20
+
       short = KurzyUtils.short_filter(short)
+      return nay('The short url contains no allowed characters') if short.empty?
     end
 
     begin
