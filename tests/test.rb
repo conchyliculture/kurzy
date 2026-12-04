@@ -174,7 +174,9 @@ class TestClassPubAdd < TestKurzy
     assert_equal response['short'], rand6
 
     browser.get "/#{rand6}"
-    assert browser.last_response.redirect?
+    # Temporary redirect that browsers must not cache
+    assert_equal 302, browser.last_response.status
+    assert_includes browser.last_response['Cache-Control'], 'no-store'
     assert_equal browser.last_response.body, ''
     assert_equal browser.last_response['Location'], url
   end

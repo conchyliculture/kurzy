@@ -250,7 +250,9 @@ class Kurzy < Sinatra::Base
       return res.to_json
     elsif res[:success]
       expires 0, :no_store, :must_revalidate
-      redirect to(res[:url]), 301
+      # 302, not 301: browsers cache permanent redirects, which would hide
+      # later deletions and skip the click counter.
+      redirect to(res[:url]), 302
     else
       status 200
       main_page(short: shortened_url)
