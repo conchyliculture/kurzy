@@ -66,6 +66,14 @@ class TestGeneric < TestKurzy
     assert { KurzyUtils.short_filter(short) == 'scriptalert(lol)' }
   end
 
+  def test_url_filter_rejects_non_http_schemes
+    ['javascript://example.com/%0aalert(1)', 'JavaScript://x/%0aalert(1)', 'data:text/html,x',
+     'ftp://example.com/', 'foo/bar', '', 'http:///nohost'].each do |url|
+      assert_raise(KurzyUtils::UnsupportedURL, url) { KurzyUtils.url_filter(url) }
+    end
+    assert_equal 'http://example.com/', KurzyUtils.url_filter('HTTP://example.com/')
+  end
+
   def test_config_file_env
     # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
     assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')
@@ -108,7 +116,7 @@ class TestClassPubAdd < TestKurzy
 
   def test_add_no_short
     browser = getbrowser
-    url = 'htps://twitter.com'
+    url = 'https://twitter.com'
     browser.post '/a/add', { 'url' => url }
     assert browser.last_response.ok?
     response = JSON.parse(browser.last_response.body)
@@ -131,6 +139,14 @@ class TestClassPubAdd < TestKurzy
     browser.post '/a/add', { 'url' => url }
     assert_equal browser.last_response.status, 400
     assert_equal JSON.parse(browser.last_response.body), { 'msg' => 'Bad URI', 'success' => false }
+  end
+
+  def test_add_javascript_url
+    browser = getbrowser
+    browser.post '/a/add', { 'url' => 'javascript://example.com/%0aalert(1)' }
+    assert_equal 400, browser.last_response.status
+    assert_equal({ 'msg' => 'Only http and https URLs are allowed', 'success' => false },
+                 JSON.parse(browser.last_response.body))
   end
 
   def test_delete
