@@ -207,13 +207,16 @@ class Kurzy < Sinatra::Base
     yay('Successfully logged out').to_json
   end
 
+  def main_page(short: nil)
+    @logged = logged_in?
+    @private_inserts = settings.private_inserts
+    @short = short
+    slim :main
+  end
+
   get '/*' do |shortened_url|
     format = params[:format]
-    if shortened_url == ''
-      @logged = logged_in?
-      @private_inserts = settings.private_inserts
-      return slim :main
-    end
+    return main_page if shortened_url == ''
 
     res = get(short: shortened_url)
 
@@ -225,8 +228,7 @@ class Kurzy < Sinatra::Base
       redirect to(res[:url]), 301
     else
       status 200
-      @short = shortened_url
-      slim :main
+      main_page(short: shortened_url)
     end
   end
 

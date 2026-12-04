@@ -40,7 +40,14 @@ class TestGeneric < TestKurzy
     browser.get '/fail'
     assert browser.last_response.ok?
     assert browser.last_response.body.include?('title>Kurzy')
-    assert browser.last_response.body.include?('value="fail"')
+    # Private inserts and not logged in: no add form on the "not found" page either
+    refute browser.last_response.body.include?('id="addform"')
+    assert browser.last_response.body.include?('Please log in')
+
+    public_browser = Rack::Test::Session.new(KurzyPublicInserts)
+    public_browser.get '/fail'
+    assert public_browser.last_response.ok?
+    assert public_browser.last_response.body.include?('value="fail"')
 
     browser.get '/fail', { 'format' => 'json' }
     assert_equal browser.last_response.status, 400
@@ -249,6 +256,14 @@ class TestClassPubAdd < TestKurzy
     browser.post '/l/login', { 'password' => 'terriblepassword' }
     assert_equal 429, browser.last_response.status
     assert_false JSON.parse(browser.last_response.body)['success']
+  end
+
+  def test_logged_in_state_on_not_found_page
+    browser = getbrowser
+    browser.post '/l/login', { 'password' => 'terriblepassword' }
+    browser.get '/doesnotexist'
+    assert browser.last_response.body.include?('title>Kurzy - logged')
+    assert browser.last_response.body.include?('id="logout"')
   end
 
   def test_login_without_password
