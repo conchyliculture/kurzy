@@ -144,7 +144,7 @@ class Kurzy < Sinatra::Base
     return @liste.to_json
   end
 
-  get '/d/*' do |shortened_url|
+  post '/d/*' do |shortened_url|
     unless session[:logged]
       return nay('You are not allowed to perform this action').to_json
     end
@@ -172,7 +172,7 @@ class Kurzy < Sinatra::Base
     end
   end
 
-  get '/l/logout' do
+  post '/l/logout' do
     content_type 'application/json'
     if session['logged']
       session['logged'] = false

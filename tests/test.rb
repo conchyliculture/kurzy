@@ -161,11 +161,16 @@ class TestClassPubAdd < TestKurzy
     assert_equal b.last_response.body, ''
     assert_equal b.last_response['Location'], url
 
-    b.get "/d/#{rand6}"
+    b.post "/d/#{rand6}"
     assert_equal b.last_response.status, 400
     assert_equal JSON.parse(b.last_response.body), { 'msg' => 'You are not allowed to perform this action', 'success' => false }
 
+    # GET must not delete anything any more
     b.get "/d/#{rand6}", {}, 'rack.session' => { 'logged' => true }
+    b.get "/#{rand6}"
+    assert b.last_response.redirect?
+
+    b.post "/d/#{rand6}", {}, 'rack.session' => { 'logged' => true }
     assert b.last_response.ok?
     assert JSON.parse(b.last_response.body)['success']
     assert_equal JSON.parse(b.last_response.body)['short'], rand6
@@ -208,6 +213,21 @@ class TestClassPubAdd < TestKurzy
     resp = JSON.parse(browser.last_response.body)
     assert_equal resp['msg'], 'Bad password.'
     assert_false resp['success']
+  end
+
+  def test_logout_requires_post
+    browser = getbrowser
+    browser.post '/l/login', { 'password' => 'terriblepassword' }
+    assert browser.last_response.ok?
+
+    browser.get '/l/logout'
+    browser.get '/l/list'
+    assert browser.last_response.ok?, 'GET logout must not log out'
+
+    browser.post '/l/logout'
+    assert browser.last_response.ok?
+    browser.get '/l/list'
+    assert browser.last_response.bad_request?
   end
 
   def test_list_logged

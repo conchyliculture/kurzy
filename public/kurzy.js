@@ -48,7 +48,7 @@ function show_liste(liste) {
 function delete_short(s) {
     var path = String(s).split('/').map(encodeURIComponent).join('/');
     $.ajax({
-        type: 'GET',
+        type: 'POST',
         url: '/d/' + path,
         dataType: 'json',
         success: function () {
@@ -115,7 +115,7 @@ function kurzy_add(e) {
 function kurzy_logout() {
     $.ajax({
         url: '/l/logout',
-        type: 'GET',
+        type: 'POST',
         dataType: 'json',
         success: function () {
             location.reload();
