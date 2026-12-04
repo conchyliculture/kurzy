@@ -76,6 +76,12 @@ class TestGeneric < TestKurzy
     assert_equal 'http://example.com/', KurzyUtils.url_filter('HTTP://example.com/')
   end
 
+  def test_password_required
+    assert_raise(KurzyAuth::MissingPasswordError) { KurzyAuth.check_password_present!(nil) }
+    assert_raise(KurzyAuth::MissingPasswordError) { KurzyAuth.check_password_present!('') }
+    assert_nothing_raised { KurzyAuth.check_password_present!('toto') }
+  end
+
   def test_config_file_env
     # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
     assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')

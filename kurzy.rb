@@ -5,6 +5,7 @@ require 'rack/utils'
 require 'securerandom'
 require 'sinatra/base'
 
+require_relative 'auth'
 require_relative 'db'
 require_relative 'utils'
 
@@ -32,12 +33,9 @@ class Kurzy < Sinatra::Base
     set :session_secret, SecureRandom.hex(64)
     set :session_store, Rack::Session::Pool
 
+    KurzyAuth.check_password_present!(config['admin_password'])
     set :adminpwd, Digest::SHA512.hexdigest(config['admin_password'])
     set :private_inserts, config['private_inserts'] || false
-
-    unless adminpwd
-      raise KurzyError, 'Please set admin_password in config.json'
-    end
   end
 
   def truncate
