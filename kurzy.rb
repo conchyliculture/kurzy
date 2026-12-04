@@ -52,6 +52,28 @@ class Kurzy < Sinatra::Base
     end
   end
 
+  # Only our own files may run or load; no inline scripts or styles, no
+  # framing. Pico's icons are inline SVG data: URLs, hence img-src data:.
+  CONTENT_SECURITY_POLICY = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "object-src 'none'"
+  ].join('; ').freeze
+
+  after do
+    headers['Content-Security-Policy'] = CONTENT_SECURITY_POLICY
+    # Matches frame-ancestors 'none' for browsers that ignore CSP.
+    headers['X-Frame-Options'] = 'DENY'
+    # The legacy XSS auditor is obsolete and can itself be abused; turn it off.
+    headers['X-XSS-Protection'] = '0'
+  end
+
   def truncate
     KurzyDB.truncate
   end

@@ -92,6 +92,20 @@ class TestGeneric < TestKurzy
     assert_nothing_raised { KurzyAuth.check_password_present!('toto') }
   end
 
+  def test_security_headers
+    browser = Rack::Test::Session.new(KurzyPublicInserts)
+    ['/', '/doesnotexist', '/doesnotexist?format=json'].each do |path|
+      browser.get path
+      csp = browser.last_response['Content-Security-Policy']
+      assert_not_nil csp, path
+      assert_includes csp, "script-src 'self'"
+      assert_includes csp, "frame-ancestors 'none'"
+      refute_includes csp, 'unsafe-inline'
+      assert_equal 'DENY', browser.last_response['X-Frame-Options']
+      assert_equal '0', browser.last_response['X-XSS-Protection']
+    end
+  end
+
   def test_config_file_env
     # config.json does not exist in the repo: booting proves CONFIG_FILE is honoured
     assert_equal ENV.fetch('CONFIG_FILE'), File.join(__dir__, 'config.test.json')
